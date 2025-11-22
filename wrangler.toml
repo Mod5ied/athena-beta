@@ -1,0 +1,26 @@
+name = "athena-beta"
+main = "src/index.ts"
+compatibility_date = "2024-11-02"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "development"
+FIREBASE_PROJECT_ID = "schoolhere-dev"
+FIREBASE_CLIENT_EMAIL = "firebase-adminsdk-jwgqa@schoolhere-dev.iam.gserviceaccount.com"
+FIREBASE_PRIVATE_KEY = "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDaL15OiTH2ezGN\n8/f2sEa+S2W4BPxy9jWv8jwla2nYUZbuwCVP0dfV1ru2s5b7iBZEB8PhgeRXOp4Y\nlQj8/d4feIZokrUbgdY/ZYbicfBVHznH1Zdt5IkBtfQibRnFUL34jzqXVfoDQNEv\n6BEKH5bn1OtWHeEqfx38yR3uVms/l2jKlvK0dCxIwp1RhdJygRW3ny7p45zHoHbK\nA/5bg97xeisBI1ZU6vLtnK1pMwnUIOiuv9N5ahhCoTmUC6cMXSEAzdSL23xOlE48\nwEUS50fXK4rvGU+4/DTSD47zeJ3AflKI0siU3dwCzGxqshsQytJUJtR0wrkRuTy5\n8pVOsUqTAgMBAAECggEALtTqBit2mPRab6DFQaMWnDPs0nHnifmFDo4NEO8cWf0x\nS2/c0mQ1UsXzpsSnjLfqJ5IPHnFWBM8lLhuXQU5whgrFtt5+lzfoN9Vf/Wz9bBf2\nvAkBpund6osWqukGFg89p4N+zQr8TgR0ojbKqYScTIisNuDU+t0sH50/mm/cN1qv\n9VIegCUKfUQmFN8KR7L3HpafiXNkWqCLqInmBqaGE25bBwBridBYaPcyQSvqMKjU\nAOZBoe2ZfUSKAcRj122QJl8rW2939hhgYaaf+pne1KZmJTN5pODpzIASPN+tofBH\n9Qo66rwLzRR1wroDzVzAKPiUyFDa/8squ4MR0/2jGQKBgQD0P+uv+mk3mdClBzOw\niDIc3gih1244PV1l5OoFh5wAq4OXkp2rr5/2JPb4q52V5inACpETMg/Wz24CQX9s\ntTeFujscI8Zb/tzUJXDyCk53lsqEEVLRZ1b1EbxRGtd7DtallYnr5LXRgM6NvEs4\n9MyyxJRS6IrEoHMNNePORVJqXQKBgQDkrnIxakAMPriMAhaaHzUY0JpHjVGZf2rc\ndpIzMu3OVQYXStzmpGvnmEz71fwtb5NhwOncEI1i3XYXTjWSvAO1z3m9Epasy2Nt\nUKv68rmU0tGyvcoCMqlLhKwliKqNnipz6PZsT/DjtL4tda5NnrQLnsXZTaiGmhvd\nPugUvl2ZrwKBgQDV+eG6i3/968yzprmL3+U3EPUzA45Vyry19XNnYMQ0eg2Qjit/\nKx7R/tQ2SfKGTdspmJg73tGteI+BfmvpimCX0OzT3Ct8kKxZVmu6P3k6n2nPhXWu\naf/uNplp3EAGWJuG+JiZhgYbAeLynJCx1xQ1UK44a+yWEZJ5ckqefHCVKQKBgQDA\n0kb/W7O9n3VEuM4ODppa3in4gzR21XVph6EnAp56CD8mjL1OzP0fPtBK2NfWB+qh\n1mRaZqqQ3mOgqxWJMHeAaf0ga/gYozanCgq5gsjwsAKZUGZxC/6r6qasz1vgJalu\nKtT95zobBmAFPOFIGbV+xtXUsSKUvIUaPNy8APgziQKBgCWEuJTY5qsNAp4qxJ0L\n0lJ5WBvehk0fdHRB/qbvYH5LamItj87HLNLEJZBHGqEQPCj7Yoh8mVgnT85tFVqg\ndNfFAWTmkcW8FImU0P2zseTv3OZA4P1p/++K2NILkMFfesYuwpufdiwVpGdhLttC\nAMxikQJnQjgluEfyP3Nq2vhw\n-----END PRIVATE KEY-----\n"
+
+# KV namespaces for caching
+[[kv_namespaces]]
+binding = "FIREBASE_TOKEN_CACHE"
+preview_id = "a0f8e2b303a04eb8ac3a840816d06fc0"
+id = "a0f8e2b303a04eb8ac3a840816d06fc0"
+
+[[kv_namespaces]]
+binding = "CACHE"
+preview_id = "dce258d4e9e84419a5cd9492ce926798"
+id = "dce258d4e9e84419a5cd9492ce926798"
+
+# AI binding for Workers AI
+[ai]
+binding = "AI"
+remote = true
