@@ -20,7 +20,7 @@ export class TermController {
   }
 
   /**
-   * Create new term
+   * Create new term with subjects
    * POST /api/v1/terms
    */
   createTerm = asyncHandler(async (c: any) => {
@@ -34,18 +34,56 @@ export class TermController {
       ), 400);
     }
 
-    const term = await this.db.createTerm({
-      schoolId: request.schoolId,
-      name: request.name.trim(),
-      startDate: request.startDate,
-      endDate: request.endDate,
-      currentWeek: 1,
-      totalWeeks: request.totalWeeks,
-      status: 'active',
-      academicYear: request.academicYear
-    });
+    // Check if school exists
+    const school = await this.db.getSchoolById(request.schoolId);
+    if (!school) {
+      return c.json(createErrorResponse('School not found'), 404);
+    }
 
-    return c.json(createSuccessResponse(term, 'Term created successfully'));
+    try {
+      // Create the term first
+      const term = await this.db.createTerm({
+        schoolId: request.schoolId,
+        name: request.name.trim(),
+        startDate: request.startDate,
+        endDate: request.endDate,
+        currentWeek: 1,
+        totalWeeks: request.totalWeeks,
+        status: 'active',
+        academicYear: request.academicYear,
+        subjects: [] // Will be populated after creating subjects
+      });
+
+      // Create subjects for this term
+      const createdSubjects = [];
+      for (const subjectRequest of request.subjects) {
+        const subject = await this.db.createSubject({
+          schoolId: request.schoolId,
+          termId: term.id,
+          name: subjectRequest.name.trim(),
+          gradeLevel: subjectRequest.gradeLevel
+        });
+        createdSubjects.push(subject);
+      }
+
+      // Update term with simplified subject data (name and gradeLevel array only)
+      const simplifiedSubjects = createdSubjects.map(subject => ({
+        name: subject.name,
+        gradeLevel: subject.gradeLevel
+      }));
+      
+      const updatedTerm = await this.db.updateTerm(term.id, {
+        subjects: simplifiedSubjects
+      });
+
+      return c.json(createSuccessResponse({
+        term: updatedTerm
+      }, 'Term and subjects created successfully'));
+
+    } catch (error) {
+      console.error('Error creating term with subjects:', error);
+      return c.json(createErrorResponse('Failed to create term with subjects'), 500);
+    }
   });
 
   /**

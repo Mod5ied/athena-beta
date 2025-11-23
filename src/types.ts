@@ -19,6 +19,20 @@ export interface MetaTimestamps {
   updatedAt: string | null;
 }
 
+// User and Authentication Types
+export type UserRole = 'admin' | 'teacher' | 'guardian' | 'student';
+
+export interface User {
+  id: string; // Firebase Auth UID
+  email: string;
+  name: string;
+  role: UserRole;
+  schoolId: string;
+  isActive: boolean;
+  createdAt: string;
+  lastLogin?: string;
+}
+
 export type AssessmentType = 'weekly' | 'summative' | 'exam';
 export type GradeLevel = 'Basic_1' | 'Basic_2' | 'Basic_3' | 'Basic_4' | 'Basic_5' | 'Basic_6';
 export type PromotionStatus = 'promoted' | 'retained' | 'conditional';
@@ -94,10 +108,9 @@ export interface Student {
 export interface Subject {
   id: string;
   schoolId: string;
-  code: string;
+  termId: string; // Associate subject with specific term
   name: string;
-  gradeLevel: GradeLevel;
-  isCore: boolean;
+  gradeLevel: GradeLevel[]; // Array of grades that offer this subject
   createdAt: string;
 }
 
@@ -112,6 +125,7 @@ export interface Term {
   totalWeeks: number;
   status: 'active' | 'completed' | 'upcoming';
   academicYear: string;
+  subjects: { name: string; gradeLevel: GradeLevel[]; }[]; // Array of simplified subject objects
   createdAt: string;
 }
 
@@ -262,13 +276,18 @@ export interface CreateTermRequest {
   endDate: string;
   totalWeeks: number;
   academicYear: string;
+  subjects: TermSubjectRequest[]; // Array of subjects to create with this term
 }
 
 export interface CreateSubjectRequest {
-  code: string;
   name: string;
-  gradeLevel: GradeLevel;
-  isCore: boolean;
+  gradeLevel: GradeLevel[]; // Array of grades that offer this subject
+}
+
+// Subject creation within term context
+export interface TermSubjectRequest {
+  name: string;
+  gradeLevel: GradeLevel[]; // Array of grades that offer this subject
 }
 
 // Nigerian Education Constants
@@ -282,7 +301,7 @@ export const NIGERIAN_GRADING_CONFIG = {
   
   // Maximum Points per Assessment Type
   MAX_POINTS: {
-    WEEKLY: 60,
+    WEEKLY: 5,
     SUMMATIVE: 20,
     EXAM: 20
   },

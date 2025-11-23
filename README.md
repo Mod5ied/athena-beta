@@ -92,7 +92,7 @@ pnpm deploy
 
 ### Flexible Term Structure (10-13 Weeks)
 - **Week 1**: Revision and preparation (no assessments)
-- **Weeks 2-6, 8-N**: Weekly assessments (maximum 60 points each)
+- **Weeks 2-6, 8-N**: Weekly assessments (maximum 5 points each)
 - **Week 7**: Summative tests (maximum 20 points)
 - **Last Week**: Final revision (no assessments)
 - **Exams**: Flexible timing (maximum 20 points)
@@ -382,7 +382,7 @@ curl https://your-worker.workers.dev/api/v1/config/nigerian-system
 ```
 
 ### Data Validation
-- Score limits enforced (0-60 for weekly, 0-20 for summative/exam)
+- Score limits enforced (0-5 for weekly, 0-20 for summative/exam)
 - Week restrictions validated (weekly: 2-11, summative: 12)
 - Grade level validation (Basic_1 through Basic_6)
 - Assessment type validation (weekly, summative, exam)

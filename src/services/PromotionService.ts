@@ -22,7 +22,7 @@ export class PromotionService {
 
     const [subjectTotals, coreSubjects] = await Promise.all([
       this.db.getStudentSubjectTotals(studentId, termId),
-      this.db.getCoreSubjects(student.gradeLevel)
+      this.db.getSubjectsByGradeLevel(student.gradeLevel) // All subjects are core now
     ]);
 
     const coreSubjectsStatus = coreSubjects.map(subject => {

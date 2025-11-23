@@ -172,17 +172,25 @@ export class DatabaseService {
   }
 
   async getSubjectsByGradeLevel(gradeLevel: GradeLevel): Promise<Subject[]> {
-    const docs = await this.client.queryByField('subjects', 'gradeLevel', gradeLevel);
-    return docs.map(doc => this.client.extractDocumentData(doc) as Subject);
-  }
-
-  async getCoreSubjects(gradeLevel: GradeLevel): Promise<Subject[]> {
+    // Since gradeLevel is now an array, we need to find subjects that contain the specified grade
     const docs = await this.client.queryWithFilters('subjects', [
-      { field: 'gradeLevel', op: 'EQUAL', value: gradeLevel },
-      { field: 'isCore', op: 'EQUAL', value: true }
+      { field: 'gradeLevel', op: 'ARRAY_CONTAINS', value: gradeLevel }
     ]);
     return docs.map(doc => this.client.extractDocumentData(doc) as Subject);
   }
+
+  async getSubjectsByTermId(termId: string): Promise<Subject[]> {
+    return this.cachedQuery(
+      `term_subjects_${termId}`,
+      async () => {
+        const docs = await this.client.queryByField('subjects', 'termId', termId);
+        return docs.map(doc => this.client.extractDocumentData(doc) as Subject);
+      },
+      600 // 10 minute cache - subjects for a term rarely change
+    );
+  }
+
+  // getCoreSubjects method removed - all subjects are now considered core
 
   // Term Operations
   async createTerm(data: Omit<Term, 'id' | 'createdAt'>): Promise<Term> {
@@ -264,6 +272,17 @@ export class DatabaseService {
 
   async updateTermWeek(termId: string, week: number): Promise<void> {
     await this.client.updateDocument('terms', termId, { currentWeek: week });
+  }
+
+  async updateTerm(termId: string, updates: Partial<Omit<Term, 'id' | 'createdAt'>>): Promise<Term> {
+    await this.client.updateDocument('terms', termId, updates);
+    
+    // Return updated term
+    const updatedTerm = await this.getTerm(termId);
+    if (!updatedTerm) {
+      throw new Error('Term not found after update');
+    }
+    return updatedTerm;
   }
 
   async completeTerm(termId: string): Promise<void> {

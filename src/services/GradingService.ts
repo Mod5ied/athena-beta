@@ -47,7 +47,7 @@ export class GradingService {
   }
 
   private getMaxPoints(type: AssessmentType): number {
-    return type === 'weekly' ? 60 : 20;
+    return type === 'weekly' ? 5 : 20;
   }
 
   async calculateSubjectTotal(studentId: string, subjectId: string, termId: string): Promise<SubjectTotal> {
@@ -104,7 +104,9 @@ export class GradingService {
       (subjectTotals.reduce((sum, st) => sum + st.percentage, 0) / totalSubjects) * 100
     ) / 100;
 
-    const coreSubjects = await this.db.getCoreSubjects(student.gradeLevel);
+    // Since all subjects are now core, get all subjects for the grade level
+    const allSubjects = await this.db.getSubjectsByGradeLevel(student.gradeLevel);
+    const coreSubjects = allSubjects; // All subjects are core now
     const coreSubjectIds = coreSubjects.map(s => s.id);
     const coreSubjectTotals = subjectTotals.filter(st => coreSubjectIds.includes(st.subjectId));
     const coreSubjectsPassed = coreSubjectTotals.filter(st => st.passStatus).length;

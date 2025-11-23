@@ -9,6 +9,9 @@ import {
   CreateStudentRequest,
   CreateStudentsBatchRequest,
   CreateTermRequest,
+  CreateSchoolRequest,
+  SchoolType,
+  TermSubjectRequest,
   NIGERIAN_GRADING_CONFIG
 } from '../types';
 
@@ -206,6 +209,11 @@ export function validateCreateTermRequest(request: CreateTermRequest): Validatio
     errors.push({ field: 'name', message: 'Term name must not exceed 100 characters' });
   }
 
+  // Validate school ID
+  if (!request.schoolId || request.schoolId.trim().length === 0) {
+    errors.push({ field: 'schoolId', message: 'School ID is required' });
+  }
+
   // Validate start date
   if (!request.startDate) {
     errors.push({ field: 'startDate', message: 'Start date is required' });
@@ -228,6 +236,67 @@ export function validateCreateTermRequest(request: CreateTermRequest): Validatio
     if (endDate <= startDate) {
       errors.push({ field: 'endDate', message: 'End date must be after start date' });
     }
+  }
+
+  // Validate total weeks
+  if (!request.totalWeeks || request.totalWeeks < 10 || request.totalWeeks > 13) {
+    errors.push({ field: 'totalWeeks', message: 'Total weeks must be between 10 and 13' });
+  }
+
+  // Validate academic year
+  if (!request.academicYear || request.academicYear.trim().length === 0) {
+    errors.push({ field: 'academicYear', message: 'Academic year is required' });
+  }
+
+  // Validate subjects array
+  if (!request.subjects || !Array.isArray(request.subjects)) {
+    errors.push({ field: 'subjects', message: 'Subjects array is required' });
+  } else if (request.subjects.length === 0) {
+    errors.push({ field: 'subjects', message: 'At least one subject is required' });
+  } else if (request.subjects.length > 20) {
+    errors.push({ field: 'subjects', message: 'Cannot create more than 20 subjects per term' });
+  } else {
+    // Validate each subject in the array
+    const validGradeLevels: GradeLevel[] = ['Basic_1', 'Basic_2', 'Basic_3', 'Basic_4', 'Basic_5', 'Basic_6'];
+    const subjectNames = new Set<string>();
+    
+    request.subjects.forEach((subject, index) => {
+      // Validate subject name
+      if (!subject.name || subject.name.trim().length === 0) {
+        errors.push({ field: `subjects[${index}].name`, message: 'Subject name is required' });
+      } else if (subject.name.trim().length < 2) {
+        errors.push({ field: `subjects[${index}].name`, message: 'Subject name must be at least 2 characters long' });
+      } else if (subject.name.trim().length > 100) {
+        errors.push({ field: `subjects[${index}].name`, message: 'Subject name must not exceed 100 characters' });
+      } else {
+        const trimmedName = subject.name.trim().toLowerCase();
+        if (subjectNames.has(trimmedName)) {
+          errors.push({ field: `subjects[${index}].name`, message: 'Subject names must be unique within the term' });
+        } else {
+          subjectNames.add(trimmedName);
+        }
+      }
+
+      // Validate grade level array
+      if (!subject.gradeLevel || !Array.isArray(subject.gradeLevel)) {
+        errors.push({ field: `subjects[${index}].gradeLevel`, message: 'Grade level must be an array' });
+      } else if (subject.gradeLevel.length === 0) {
+        errors.push({ field: `subjects[${index}].gradeLevel`, message: 'At least one grade level is required' });
+      } else {
+        const invalidGrades = subject.gradeLevel.filter(grade => !validGradeLevels.includes(grade));
+        if (invalidGrades.length > 0) {
+          errors.push({ 
+            field: `subjects[${index}].gradeLevel`, 
+            message: `Invalid grade levels: ${invalidGrades.join(', ')}. Valid grades are: ${validGradeLevels.join(', ')}` 
+          });
+        }
+        // Check for duplicates
+        const uniqueGrades = new Set(subject.gradeLevel);
+        if (uniqueGrades.size !== subject.gradeLevel.length) {
+          errors.push({ field: `subjects[${index}].gradeLevel`, message: 'Grade levels must be unique' });
+        }
+      }
+    });
   }
 
   return {
@@ -373,6 +442,187 @@ export function validateGradeProgression(currentLevel: GradeLevel): {
     canProgress: true,
     nextLevel,
     message: `Student progresses to ${nextLevel}`
+  };
+}
+
+/**
+ * Validate create school request
+ */
+export function validateCreateSchoolRequest(request: CreateSchoolRequest): ValidationResult {
+  const errors: ValidationError[] = [];
+
+  // Validate school name
+  if (!request.name || request.name.trim().length === 0) {
+    errors.push({ field: 'name', message: 'School name is required' });
+  } else if (request.name.trim().length < 3) {
+    errors.push({ field: 'name', message: 'School name must be at least 3 characters long' });
+  } else if (request.name.trim().length > 100) {
+    errors.push({ field: 'name', message: 'School name must not exceed 100 characters' });
+  }
+
+  // Validate school head
+  if (!request.schoolHead || request.schoolHead.trim().length === 0) {
+    errors.push({ field: 'schoolHead', message: 'School head name is required' });
+  } else if (request.schoolHead.trim().length < 2) {
+    errors.push({ field: 'schoolHead', message: 'School head name must be at least 2 characters long' });
+  } else if (request.schoolHead.trim().length > 100) {
+    errors.push({ field: 'schoolHead', message: 'School head name must not exceed 100 characters' });
+  }
+
+  // Validate contact information
+  if (!request.contact) {
+    errors.push({ field: 'contact', message: 'Contact information is required' });
+  } else {
+    // Validate email
+    if (!request.contact.email || request.contact.email.trim().length === 0) {
+      errors.push({ field: 'contact.email', message: 'Contact email is required' });
+    } else {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(request.contact.email)) {
+        errors.push({ field: 'contact.email', message: 'Contact email must be a valid email address' });
+      }
+    }
+
+    // // Validate phone
+    // if (!request.contact.phone || request.contact.phone.trim().length === 0) {
+    //   errors.push({ field: 'contact.phone', message: 'Contact phone is required' });
+    // } else if (request.contact.phone.trim().length < 10 || request.contact.phone.trim().length > 15) {
+    //   errors.push({ field: 'contact.phone', message: 'Contact phone must be between 10 and 15 characters' });
+    // }
+
+    // Validate address if provided
+    if (request.contact.address) {
+      if (!request.contact.address.street || request.contact.address.street.trim().length === 0) {
+        errors.push({ field: 'contact.address.street', message: 'Street address is required' });
+      }
+      if (!request.contact.address.city || request.contact.address.city.trim().length === 0) {
+        errors.push({ field: 'contact.address.city', message: 'City is required' });
+      }
+      if (!request.contact.address.state || request.contact.address.state.trim().length === 0) {
+        errors.push({ field: 'contact.address.state', message: 'State is required' });
+      }
+    }
+  }
+
+  // Validate school types
+  if (!request.type || !Array.isArray(request.type) || request.type.length === 0) {
+    errors.push({ field: 'type', message: 'At least one school type is required' });
+  } else {
+    const validTypes = Object.values(SchoolType);
+    const invalidTypes = request.type.filter(type => !validTypes.includes(type));
+    if (invalidTypes.length > 0) {
+      errors.push({ 
+        field: 'type', 
+        message: `Invalid school types: ${invalidTypes.join(', ')}. Valid types are: ${validTypes.join(', ')}` 
+      });
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
+/**
+ * Validate school update request
+ */
+export function validateSchoolUpdateRequest(request: Partial<CreateSchoolRequest>): ValidationResult {
+  const errors: ValidationError[] = [];
+
+  // Only validate provided fields for updates
+  if (request.name !== undefined) {
+    if (!request.name || request.name.trim().length === 0) {
+      errors.push({ field: 'name', message: 'School name cannot be empty' });
+    } else if (request.name.trim().length < 3) {
+      errors.push({ field: 'name', message: 'School name must be at least 3 characters long' });
+    } else if (request.name.trim().length > 100) {
+      errors.push({ field: 'name', message: 'School name must not exceed 100 characters' });
+    }
+  }
+
+  if (request.schoolHead !== undefined) {
+    if (!request.schoolHead || request.schoolHead.trim().length === 0) {
+      errors.push({ field: 'schoolHead', message: 'School head name cannot be empty' });
+    } else if (request.schoolHead.trim().length < 2) {
+      errors.push({ field: 'schoolHead', message: 'School head name must be at least 2 characters long' });
+    } else if (request.schoolHead.trim().length > 100) {
+      errors.push({ field: 'schoolHead', message: 'School head name must not exceed 100 characters' });
+    }
+  }
+
+  if (request.type !== undefined) {
+    if (!Array.isArray(request.type) || request.type.length === 0) {
+      errors.push({ field: 'type', message: 'At least one school type is required' });
+    } else {
+      const validTypes = Object.values(SchoolType);
+      const invalidTypes = request.type.filter(type => !validTypes.includes(type));
+      if (invalidTypes.length > 0) {
+        errors.push({ 
+          field: 'type', 
+          message: `Invalid school types: ${invalidTypes.join(', ')}. Valid types are: ${validTypes.join(', ')}` 
+        });
+      }
+    }
+  }
+
+  if (request.contact !== undefined) {
+    if (request.contact.email !== undefined) {
+      if (!request.contact.email || request.contact.email.trim().length === 0) {
+        errors.push({ field: 'contact.email', message: 'Contact email cannot be empty' });
+      } else {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(request.contact.email)) {
+          errors.push({ field: 'contact.email', message: 'Contact email must be a valid email address' });
+        }
+      }
+    }
+
+    if (request.contact.phone !== undefined) {
+      if (!request.contact.phone || request.contact.phone.trim().length === 0) {
+        errors.push({ field: 'contact.phone', message: 'Contact phone cannot be empty' });
+      } else if (request.contact.phone.trim().length < 10 || request.contact.phone.trim().length > 15) {
+        errors.push({ field: 'contact.phone', message: 'Contact phone must be between 10 and 15 characters' });
+      }
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
+/**
+ * Validate term start date request
+ */
+export function validateTermStartDateRequest(request: {
+  schoolId: string;
+  startDate: string;
+  excludeTermId?: string;
+}): ValidationResult {
+  const errors: ValidationError[] = [];
+
+  // Validate school ID
+  if (!request.schoolId || request.schoolId.trim().length === 0) {
+    errors.push({ field: 'schoolId', message: 'School ID is required' });
+  }
+
+  // Validate start date
+  if (!request.startDate || request.startDate.trim().length === 0) {
+    errors.push({ field: 'startDate', message: 'Start date is required' });
+  } else if (isNaN(Date.parse(request.startDate))) {
+    errors.push({ field: 'startDate', message: 'Start date must be a valid date' });
+  }
+
+  // Validate exclude term ID if provided
+  if (request.excludeTermId !== undefined && request.excludeTermId.trim().length === 0) {
+    errors.push({ field: 'excludeTermId', message: 'Exclude term ID cannot be empty if provided' });
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
   };
 }
 

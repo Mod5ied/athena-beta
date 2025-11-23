@@ -12,6 +12,11 @@ import {
   Env 
 } from '../types';
 import { createSuccessResponse, createErrorResponse } from '../utils/errors';
+import { 
+  validateCreateSchoolRequest, 
+  validateSchoolUpdateRequest, 
+  validateTermStartDateRequest 
+} from '../utils/validation';
 import { v7 as uuidv7 } from 'uuid';
 
 export class SchoolController {
@@ -93,27 +98,12 @@ export class SchoolController {
     try {
       const request: CreateSchoolRequest = await c.req.json();
       
-      // Validate required fields
-      if (!request.name || !request.schoolHead || !request.contact?.email || !request.contact?.phone) {
+      // Validate request using centralized validation
+      const validation = validateCreateSchoolRequest(request);
+      if (!validation.valid) {
+        const errorMessages = validation.errors.map(err => `${err.field}: ${err.message}`).join('; ');
         return c.json(createErrorResponse(
-          'Missing required fields: name, schoolHead, contact.email, contact.phone',
-          'VALIDATION_ERROR'
-        ), 400);
-      }
-
-      // Validate school types
-      if (!request.type || request.type.length === 0) {
-        return c.json(createErrorResponse(
-          'At least one school type is required',
-          'VALIDATION_ERROR'
-        ), 400);
-      }
-
-      // Validate school types are valid enum values
-      const invalidTypes = request.type.filter(type => !Object.values(SchoolType).includes(type));
-      if (invalidTypes.length > 0) {
-        return c.json(createErrorResponse(
-          `Invalid school types: ${invalidTypes.join(', ')}`,
+          errorMessages,
           'VALIDATION_ERROR'
         ), 400);
       }
@@ -192,6 +182,16 @@ export class SchoolController {
         ), 400);
       }
 
+      // Validate update request using centralized validation
+      const validation = validateSchoolUpdateRequest(updates);
+      if (!validation.valid) {
+        const errorMessages = validation.errors.map(err => `${err.field}: ${err.message}`).join('; ');
+        return c.json(createErrorResponse(
+          errorMessages,
+          'VALIDATION_ERROR'
+        ), 400);
+      }
+
       const existingSchool = await this.dbService.getSchoolById(id);
       if (!existingSchool) {
         return c.json(createErrorResponse(
@@ -267,14 +267,19 @@ export class SchoolController {
   // Validate term start date uniqueness for school
   async validateTermStartDate(c: Context<{ Bindings: Env }>): Promise<Response> {
     try {
-      const { schoolId, startDate, excludeTermId } = await c.req.json();
+      const request = await c.req.json();
       
-      if (!schoolId || !startDate) {
+      // Validate request using centralized validation
+      const validation = validateTermStartDateRequest(request);
+      if (!validation.valid) {
+        const errorMessages = validation.errors.map(err => `${err.field}: ${err.message}`).join('; ');
         return c.json(createErrorResponse(
-          'School ID and start date are required',
-          'MISSING_PARAMETER'
+          errorMessages,
+          'VALIDATION_ERROR'
         ), 400);
       }
+      
+      const { schoolId, startDate, excludeTermId } = request;
 
       const isValid = await this.dbService.validateTermStartDateUnique(
         schoolId, 

@@ -29,8 +29,32 @@ export class GradingController {
   recordAssessment = asyncHandler(async (c: any) => {
     const request: RecordAssessmentRequest = await c.req.json();
 
-    // Validate request
-    const validation = validateAssessmentRequest(request);
+    // Resolve subject ID: convert term-based ID to actual subject ID if needed
+    let actualSubjectId = request.subjectId;
+    
+    // Check if this is a term-based subject ID (format: term_X_SubjectName)
+    if (request.subjectId.startsWith('term_')) {
+      // Extract subject name from term-based ID: term_0_Mathematics -> Mathematics
+      const subjectName = request.subjectId
+        .replace(/^term_\d+_/, '') // Remove term_X_ prefix
+        .replace(/_/g, ' '); // Replace underscores with spaces
+      
+      // Find the actual subject by name in the term
+      const termSubjects = await this.db.getSubjectsByTermId(request.termId);
+      const matchingSubject = termSubjects.find(s => 
+        s.name.toLowerCase() === subjectName.toLowerCase()
+      );
+      
+      if (!matchingSubject) {
+        return c.json(createErrorResponse(`Subject "${subjectName}" not found in term`), 400);
+      }
+      
+      actualSubjectId = matchingSubject.id;
+    }
+
+    // Validate request (using actual subject ID)
+    const validationRequest = { ...request, subjectId: actualSubjectId };
+    const validation = validateAssessmentRequest(validationRequest);
     if (!validation.valid) {
       return c.json(createErrorResponse('Validation failed: ' +
         validation.errors.map(e => `${e.field}: ${e.message}`).join(', ')
@@ -40,7 +64,7 @@ export class GradingController {
     // Validate assessment schedule
     const scheduleValidation = await this.gradingService.validateAssessmentSchedule(
       request.studentId,
-      request.subjectId,
+      actualSubjectId,
       request.termId,
       request.assessmentType,
       request.week
@@ -50,10 +74,10 @@ export class GradingController {
       return c.json(createErrorResponse(scheduleValidation.error!), 400);
     }
 
-    // Record the assessment
+    // Record the assessment (using actual subject ID)
     const gradeRecord = await this.gradingService.recordAssessment(
       request.studentId,
-      request.subjectId,
+      actualSubjectId,
       request.termId,
       request.assessmentType,
       request.score,
@@ -319,8 +343,7 @@ export class GradingController {
       const subject = await this.db.getSubject(total.subjectId);
       enrichedTotals.push({
         ...total,
-        subjectName: subject?.name || 'Unknown Subject',
-        subjectCode: subject?.code || 'N/A'
+        subjectName: subject?.name || 'Unknown Subject'
       });
     }
 
@@ -419,9 +442,7 @@ export class GradingController {
       const subject = await this.db.getSubject(total.subjectId);
       enrichedSubjectTotals.push({
         ...total,
-        subjectName: subject?.name || 'Unknown Subject',
-        subjectCode: subject?.code || 'N/A',
-        isCore: subject?.isCore || false
+        subjectName: subject?.name || 'Unknown Subject'
       });
     }
 

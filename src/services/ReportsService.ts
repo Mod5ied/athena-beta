@@ -290,8 +290,7 @@ export class ReportsService {
       const subject = await this.db.getSubject(total.subjectId);
       enrichedTotals.push({
         ...total,
-        subjectName: subject?.name || 'Unknown Subject',
-        subjectCode: subject?.code || 'N/A'
+        subjectName: subject?.name || 'Unknown Subject'
       });
     }
 

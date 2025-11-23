@@ -99,7 +99,9 @@ export class PromotionController {
     const term = await this.db.getTerm(termId);
     
     // Get core subjects for analysis
-    const coreSubjects = await this.db.getCoreSubjects(student.gradeLevel);
+    // Since all subjects are now core, get all subjects for the term
+    const allSubjects = term ? await this.db.getSubjectsByTermId(term.id) : [];
+    const coreSubjects = allSubjects.filter(s => s.gradeLevel.includes(student.gradeLevel));
     
     return c.json(createSuccessResponse({
       student: {
@@ -114,8 +116,7 @@ export class PromotionController {
       promotion: promotionResult,
       coreSubjectsRequired: coreSubjects.map(s => ({
         id: s.id,
-        name: s.name,
-        code: s.code
+        name: s.name
       })),
       analysis: {
         strengths: promotionResult.coreSubjectsStatus.filter(cs => cs.passed).map(cs => cs.subjectName),

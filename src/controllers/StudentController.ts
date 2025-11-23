@@ -240,9 +240,7 @@ export class StudentController {
       const subject = await this.db.getSubject(total.subjectId);
       enrichedSubjectTotals.push({
         ...total,
-        subjectName: subject?.name || 'Unknown Subject',
-        subjectCode: subject?.code || 'N/A',
-        isCore: subject?.isCore || false
+        subjectName: subject?.name || 'Unknown Subject'
       });
     }
 

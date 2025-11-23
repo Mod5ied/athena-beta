@@ -7,11 +7,14 @@
     "dev": "wrangler dev",
     "deploy": "npx wrangler deploy",
     "build": "tsc",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "cleanup:db": "cd ../athena-beta-db && pnpm install && node scripts/cleanup-database.js",
+    "cleanup:db:force": "cd ../athena-beta-db && pnpm install && node scripts/cleanup-database.js --force"
   },
   "dependencies": {
     "hono": "^3.11.7",
-    "jose": "^5.1.3"
+    "jose": "^5.1.3",
+    "firebase-admin": "^12.0.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20231025.0",
