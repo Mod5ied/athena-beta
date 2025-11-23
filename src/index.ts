@@ -121,21 +121,21 @@ app.get('/api', (c) => {
         // 'POST /api/v1/schools/validate-term-date - Validate term start date ❌ UNUSED'
       ],
       students: [
-        // 'GET /api/v1/students - List all students ❌ UNUSED',
-        // 'POST /api/v1/students - Create new student ❌ UNUSED',
         'POST /api/v1/students/batch - Create multiple students ✅ ACTIVE',
         'GET /api/v1/students/:id - Get student details ✅ ACTIVE',
-        // 'GET /api/v1/students/grade/:gradeLevel - Get students by grade ❌ UNUSED',
         'GET /api/v1/students/school/:schoolId - Get students by school (minimal fields) ✅ ACTIVE'
+        // 'GET /api/v1/students - List all students ❌ UNUSED',
+        // 'POST /api/v1/students - Create new student ❌ UNUSED',
+        // 'GET /api/v1/students/grade/:gradeLevel - Get students by grade ❌ UNUSED',
         // 'GET /api/v1/students/:id/summary/:termId - Student academic summary ❌ UNUSED'
       ],
       terms: [
+        'POST /api/v1/terms - Create new term with subjects',
+        'GET /api/v1/terms/active - Get active term',
+        'GET /api/v1/terms/active/school/:schoolId - Get active term for specific school',
+        'PUT /api/v1/terms/:id/week - Update term week',
         // 'GET /api/v1/terms - List all terms ❌ UNUSED',
-        'POST /api/v1/terms - Create new term with subjects ✅ ACTIVE',
         // 'GET /api/v1/terms/:id - Get term details ❌ UNUSED',
-        'GET /api/v1/terms/active - Get active term ✅ ACTIVE',
-        'GET /api/v1/terms/active/school/:schoolId - Get active term for specific school ✅ ACTIVE',
-        'PUT /api/v1/terms/:id/week - Update term week  AcTIVE',
         // 'GET /api/v1/terms/:id/progress - Term progress statistics ❌ UNUSED'
       ],
       subjects: [
@@ -143,9 +143,9 @@ app.get('/api', (c) => {
         // 'GET /api/v1/subjects/grade/:gradeLevel?schoolId=:schoolId - Get subjects by grade (optionally filtered by school) ❌ UNUSED'
       ],
       grading: [
-        'POST /api/v1/grading/assessments/record - Record assessment score ✅ ACTIVE',
+        'POST /api/v1/grading/assessments/record - Record assessment score',
+        'GET /api/v1/grading/students/:studentId/assessments/:termId - Student assessments',
         // 'POST /api/v1/grading/assessments/batch - Record batch assessments for multiple subjects ❌ UNUSED',
-        'GET /api/v1/grading/students/:studentId/assessments/:termId - Student assessments ❌ UNUSED',
         // 'POST /api/v1/grading/subject-totals/calculate - Calculate subject total ❌ UNUSED',
         // 'GET /api/v1/grading/subject-totals/:studentId/:termId - Student subject totals ❌ UNUSED',
         // 'GET /api/v1/grading/term-results/:studentId/:termId - Get term result ❌ UNUSED',
@@ -180,7 +180,7 @@ app.get('/api', (c) => {
 
 // =================== SCHOOL ROUTES ===================
 app.route('/api/v1/schools', new Hono<{ Bindings: Env }>()
-  .get('/', (c) => schoolController.getAllSchools(c)) // USED by useSchools hook
+  .get('/', (c) => schoolController.getAllSchools(c))
   .post('/', (c) => schoolController.createSchool(c))
   // UNUSED: Not called by athena-client
   // .get('/health', (c) => schoolController.healthCheck(c))
@@ -192,30 +192,27 @@ app.route('/api/v1/schools', new Hono<{ Bindings: Env }>()
 
 // =================== STUDENT ROUTES ===================
 app.route('/api/v1/students', new Hono<{ Bindings: Env }>()
+  .post('/batch', (c) => studentController.createStudentsBatch(c)) // USED by useCreateStudentsBatch hook
+  .get('/school/:schoolId', (c) => studentController.getStudentsBySchool(c)) // USED by useStudentsForDropdown hook
+  .get('/:id', (c) => studentController.getStudent(c)) // USED by useStudent hook
   // UNUSED: Not called by athena-client
   // .get('/', (c) => studentController.getAllStudents(c))
   // .post('/', (c) => studentController.createStudent(c))
-  .post('/batch', (c) => studentController.createStudentsBatch(c)) // USED by useCreateStudentsBatch hook
-  // UNUSED: Not called by athena-client
   // .get('/health', (c) => studentController.healthCheck(c))
   // .get('/grade/:gradeLevel', (c) => studentController.getStudentsByGrade(c))
-  .get('/school/:schoolId', (c) => studentController.getStudentsBySchool(c)) // USED by useStudentsForDropdown hook
-  // UNUSED: Not called by athena-client
   // .get('/:id/summary/:termId', (c) => studentController.getStudentSummary(c))
-  .get('/:id', (c) => studentController.getStudent(c)) // USED by useStudent hook
 );
 
 // =================== TERM ROUTES ===================
 app.route('/api/v1/terms', new Hono<{ Bindings: Env }>()
-  // UNUSED: Not called by athena-client
-  // .get('/', (c) => termController.getAllTerms(c))
   .post('/', (c) => termController.createTerm(c)) // ACTIVE - Create term with subjects
-  // .get('/health', (c) => termController.healthCheck(c))
   .get('/active', (c) => termController.getActiveTerm(c)) // USED by useActiveTerm hook
   .get('/active/school/:schoolId', (c) => termController.getActiveTermBySchool(c)) // USED by useActiveTermBySchool hook
-  // UNUSED: Not called by athena-client
-  // .get('/:id', (c) => termController.getTerm(c))
   .put('/:id/week', (c) => termController.updateTermWeek(c))
+  // UNUSED: Not called by athena-client
+  // .get('/', (c) => termController.getAllTerms(c))
+  // .get('/health', (c) => termController.healthCheck(c))
+  // .get('/:id', (c) => termController.getTerm(c))
   // .put('/:id/complete', (c) => termController.completeTerm(c))
   // .get('/:id/progress', (c) => termController.getTermProgress(c))
 );
@@ -264,12 +261,11 @@ app.route('/api/v1/terms', new Hono<{ Bindings: Env }>()
 
 // =================== GRADING ROUTES ===================
 app.route('/api/v1/grading', new Hono<{ Bindings: Env }>()
+  .post('/assessments/record', (c) => gradingController.recordAssessment(c)) // USED by useRecordAssessment hook
+  .get('/students/:studentId/assessments/:termId', (c) => gradingController.getStudentAssessments(c))
   // UNUSED: Not called by athena-client
   // .get('/health', (c) => gradingController.healthCheck(c))
-  .post('/assessments/record', (c) => gradingController.recordAssessment(c)) // USED by useRecordAssessment hook
-  // UNUSED: Not called by athena-client
   // .post('/assessments/batch', (c) => gradingController.recordBatchAssessments(c))
-  .get('/students/:studentId/assessments/:termId', (c) => gradingController.getStudentAssessments(c))
   // .post('/subject-totals/calculate', (c) => gradingController.calculateSubjectTotal(c))
   // .get('/subject-totals/:studentId/:termId', (c) => gradingController.getStudentSubjectTotals(c))
   // .get('/term-results/:studentId/:termId', (c) => gradingController.getTermResult(c))
@@ -373,5 +369,4 @@ app.notFound((c) => {
   return c.json(createErrorResponse('Endpoint not found', 'NOT_FOUND'), 404);
 });
 
-// Export the app
 export default app;
